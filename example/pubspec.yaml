@@ -1,0 +1,19 @@
+name: a11y_inspector_example
+description: Demo app showcasing a11y_inspector live auditing and overlay highlights.
+publish_to: none
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+  flutter: '>=3.24.0'
+
+dependencies:
+  a11y_inspector:
+    path: ../
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
