@@ -1,3 +1,7 @@
+// package:flutter/material.dart is deprecated in Flutter >=3.47, but
+// Flutter >=3.24 compatibility requires keeping it.
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -339,7 +343,6 @@ class A11yAuditor {
     if (widget is Radio) {
       // Retained for compatibility with Flutter >=3.24.0 where RadioGroup
       // is not yet available.
-      // ignore: deprecated_member_use
       if (widget.onChanged == null) {
         return null;
       }
