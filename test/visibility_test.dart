@@ -3,11 +3,21 @@ import 'dart:async';
 import 'package:accessibility_inspector/accessibility_inspector.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A control that is too small, to see whether it is audited.
 Widget _bad() =>
     GestureDetector(onTap: () {}, child: const SizedBox(width: 20, height: 20, child: Text('a')));
+
+/// Like `IndexedStack` since Flutter 3.50, which puts no render object around its pages.
+class _PlainIndexedStack extends Stack {
+  const _PlainIndexedStack({super.children});
+
+  @override
+  RenderIndexedStack createRenderObject(BuildContext context) =>
+      RenderIndexedStack(textDirection: TextDirection.ltr);
+}
 
 Future<int> _count(WidgetTester tester, Widget body) async {
   await tester.pumpWidget(MaterialApp(home: Scaffold(body: body)));
@@ -23,6 +33,8 @@ void main() {
     'FadeTransition at 0': () =>
         FadeTransition(opacity: const AlwaysStoppedAnimation(0), child: _bad()),
     'IndexedStack page not shown': () => IndexedStack(children: [const SizedBox(), _bad()]),
+    'IndexedStack page without a wrapper': () =>
+        _PlainIndexedStack(children: [const SizedBox(), _bad()]),
     'next page of a PageView': () => PageView(children: [const SizedBox(), _bad()]),
     'SliverOpacity 0': () => CustomScrollView(
           slivers: [SliverOpacity(opacity: 0, sliver: SliverToBoxAdapter(child: _bad()))],

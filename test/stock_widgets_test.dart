@@ -173,7 +173,7 @@ void main() {
                 TextButton(onPressed: () {}, child: const Text('Text')),
                 CupertinoButton(
                   onPressed: () {},
-                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.all(20),
                   child: const Text('Cupertino'),
                 ),
                 PopupMenuButton<int>(itemBuilder: (_) => const []),

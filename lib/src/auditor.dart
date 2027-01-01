@@ -519,10 +519,12 @@ class _Walk {
     final widget = element.widget;
     // What it hides may keep its size.
     if (widget is Visibility && !widget.visible) return true;
-    if (element is! RenderObjectElement) return false;
     final renderObject = element.renderObject;
+    if (renderObject == null) return false;
     final parent = renderObject.parent;
+    // Asked for every widget: a page can start with some that have no render object of their own.
     if (parent is RenderIndexedStack && !_isShown(parent, renderObject)) return true;
+    if (element is! RenderObjectElement) return false;
     return hidesChildren(renderObject) || (parent != null && !parent.paintsChild(renderObject));
   }
 
