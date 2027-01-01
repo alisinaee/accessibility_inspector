@@ -517,12 +517,24 @@ class _Walk {
 
   static bool _isHidden(Element element) {
     final widget = element.widget;
-    // IndexedStack hides its other pages with this, and they keep their size.
+    // What it hides may keep its size.
     if (widget is Visibility && !widget.visible) return true;
     if (element is! RenderObjectElement) return false;
     final renderObject = element.renderObject;
     final parent = renderObject.parent;
+    if (parent is RenderIndexedStack && !_isShown(parent, renderObject)) return true;
     return hidesChildren(renderObject) || (parent != null && !parent.paintsChild(renderObject));
+  }
+
+  // What an IndexedStack wraps its other pages in depends on the Flutter version.
+  static bool _isShown(RenderIndexedStack stack, RenderObject page) {
+    final index = stack.index;
+    if (index == null) return false;
+    var child = stack.firstChild;
+    for (var i = 0; i < index && child != null; i++) {
+      child = stack.childAfter(child);
+    }
+    return identical(child, page);
   }
 
   static String? _nameOf(Semantics widget) {
