@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 /// Severity level for an [A11yIssue].
@@ -17,7 +18,7 @@ enum A11yRule {
   /// Interactive element has no accessible semantics label, text, or tooltip.
   missingSemanticsLabel,
 
-  /// Text contrast ratio against its detected background is below threshold.
+  /// Text contrast ratio against the background painted under it is below threshold.
   contrastRatio,
 
   /// Text overflows, truncates, or clips under the current layout/text scale.
@@ -45,7 +46,7 @@ class A11yIssue {
   /// Human-readable description of the violation.
   final String message;
 
-  /// Global bounding rectangle of the affected render box.
+  /// The visible part of the affected widget, in global logical pixels.
   final Rect bounds;
 
   /// Type name of the offending widget.
@@ -69,13 +70,11 @@ class A11yIssue {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(rule, severity, message, bounds, widgetType, suggestedFix);
+  int get hashCode => Object.hash(rule, severity, message, bounds, widgetType, suggestedFix);
 
   @override
   String toString() {
-    final loc =
-        '(${bounds.left.toStringAsFixed(1)}, ${bounds.top.toStringAsFixed(1)}, '
+    final loc = '(${bounds.left.toStringAsFixed(1)}, ${bounds.top.toStringAsFixed(1)}, '
         '${bounds.width.toStringAsFixed(1)}x${bounds.height.toStringAsFixed(1)})';
     return '[${severity.name.toUpperCase()}] ${rule.name} on $widgetType $loc: '
         '$message (Fix: $suggestedFix)';
@@ -95,14 +94,12 @@ class A11yAuditReport {
   final List<A11yIssue> issues;
 
   /// Findings whose severity is [A11ySeverity.error].
-  List<A11yIssue> get errors => issues
-      .where((issue) => issue.severity == A11ySeverity.error)
-      .toList(growable: false);
+  List<A11yIssue> get errors =>
+      issues.where((issue) => issue.severity == A11ySeverity.error).toList(growable: false);
 
   /// Findings whose severity is [A11ySeverity.warning].
-  List<A11yIssue> get warnings => issues
-      .where((issue) => issue.severity == A11ySeverity.warning)
-      .toList(growable: false);
+  List<A11yIssue> get warnings =>
+      issues.where((issue) => issue.severity == A11ySeverity.warning).toList(growable: false);
 
   /// Whether the audit completed with zero [A11ySeverity.error] findings.
   bool get passed => errors.isEmpty;
@@ -110,6 +107,12 @@ class A11yAuditReport {
   /// Returns all findings matching [rule].
   List<A11yIssue> issuesForRule(A11yRule rule) =>
       issues.where((issue) => issue.rule == rule).toList(growable: false);
+
+  @override
+  bool operator ==(Object other) => other is A11yAuditReport && listEquals(other.issues, issues);
+
+  @override
+  int get hashCode => Object.hashAll(issues);
 
   @override
   String toString() {

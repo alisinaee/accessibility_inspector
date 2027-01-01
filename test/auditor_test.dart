@@ -71,8 +71,7 @@ void main() {
       expect(tapIssues.first.widgetType, 'InkWell');
     });
 
-    testWidgets('flags undersized Semantics(button: true) once',
-        (tester) async {
+    testWidgets('flags undersized Semantics(button: true) once', (tester) async {
       final report = await auditWidget(
         tester,
         Semantics(
@@ -91,8 +90,7 @@ void main() {
       expect(report.issuesForRule(A11yRule.missingSemanticsLabel), isEmpty);
     });
 
-    testWidgets('passes interactive control meeting 48x48 minimum',
-        (tester) async {
+    testWidgets('passes interactive control meeting 48x48 minimum', (tester) async {
       final report = await auditWidget(
         tester,
         Semantics(
@@ -111,8 +109,7 @@ void main() {
   });
 
   group('Missing semantics label detection', () {
-    testWidgets('flags icon-only IconButton without tooltip or label',
-        (tester) async {
+    testWidgets('flags icon-only IconButton without tooltip or label', (tester) async {
       final report = await auditWidget(
         tester,
         IconButton(
@@ -139,8 +136,7 @@ void main() {
       expect(report.issuesForRule(A11yRule.missingSemanticsLabel), isEmpty);
     });
 
-    testWidgets('passes GestureDetector with ancestor Semantics label',
-        (tester) async {
+    testWidgets('passes GestureDetector with ancestor Semantics label', (tester) async {
       final report = await auditWidget(
         tester,
         Semantics(
@@ -159,8 +155,7 @@ void main() {
       expect(report.issuesForRule(A11yRule.missingSemanticsLabel), isEmpty);
     });
 
-    testWidgets('flags GestureDetector when child text is excluded',
-        (tester) async {
+    testWidgets('flags GestureDetector when child text is excluded', (tester) async {
       final report = await auditWidget(
         tester,
         GestureDetector(
@@ -215,8 +210,7 @@ void main() {
       expect(contrastIssues, hasLength(1));
     });
 
-    testWidgets('composites translucent background over opaque ancestor',
-        (tester) async {
+    testWidgets('composites translucent background over opaque ancestor', (tester) async {
       final report = await auditWidget(
         tester,
         ColoredBox(
@@ -234,8 +228,7 @@ void main() {
       expect(report.issuesForRule(A11yRule.contrastRatio), hasLength(1));
     });
 
-    testWidgets('passes high-contrast Text and large text AA threshold',
-        (tester) async {
+    testWidgets('passes high-contrast Text and large text AA threshold', (tester) async {
       final report = await auditWidget(
         tester,
         const ColoredBox(
@@ -263,7 +256,7 @@ void main() {
   group('Text scale overflow sweep (1.0x / 1.5x / 2.0x)', () {
     testWidgets('detects truncation at larger text scales', (tester) async {
       const sample = SizedBox(
-        width: 140,
+        width: 300,
         child: Text(
           'Accessibility Check',
           maxLines: 1,
@@ -279,7 +272,7 @@ void main() {
       final report15 = await auditWidget(tester, widget, textScale: 1.5);
       final report20 = await auditWidget(tester, widget, textScale: 2.0);
 
-      // At 1.0x the label may already fit; at 2.0x it definitely exceeds maxLines.
+      // At 1.0x the label fits; larger text cuts it off.
       expect(report20.issuesForRule(A11yRule.textScaleOverflow), isNotEmpty);
       expect(
         report15.issuesForRule(A11yRule.textScaleOverflow).length +

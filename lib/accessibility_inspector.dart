@@ -1,12 +1,12 @@
-/// Lightweight Flutter accessibility auditor and live debug overlay.
+/// Finds accessibility problems in a running Flutter app.
 ///
-/// Provides WCAG 2.1 contrast helpers, runtime widget-tree auditing, a live
-/// debug overlay widget, and standalone assertion helpers with zero dependency
-/// on `flutter_test`.
+/// Wrap the app in [A11yOverlay] to see them on screen, call [expectAccessible] in a widget test,
+/// or use [contrastRatio] to check the colours of a design system.
 library;
 
 export 'src/assertions.dart';
 export 'src/auditor.dart';
 export 'src/contrast.dart';
+export 'src/ignore.dart';
 export 'src/models.dart';
 export 'src/overlay.dart';
