@@ -1,4 +1,4 @@
-# a11y_inspector
+# accessibility_inspector
 
 Lightweight Flutter accessibility auditor and live debug overlay checking WCAG 2.1 contrast, tap target sizes, semantics labels, and text-scale overflows.
 
@@ -13,7 +13,7 @@ Lightweight Flutter accessibility auditor and live debug overlay checking WCAG 2
 
 ```yaml
 dependencies:
-  a11y_inspector: ^0.1.0
+  accessibility_inspector: ^0.1.0
 ```
 
 ## Quick Start
@@ -21,7 +21,7 @@ dependencies:
 ### 1. Wrap a screen with `A11yOverlay`
 
 ```dart
-import 'package:a11y_inspector/a11y_inspector.dart';
+import 'package:accessibility_inspector/accessibility_inspector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -45,7 +45,7 @@ Tap the floating counter badge to open the summary panel, toggle highlight boxes
 ### 2. Run `A11yAuditor` in widget tests (including text-scale sweeps)
 
 ```dart
-import 'package:a11y_inspector/a11y_inspector.dart';
+import 'package:accessibility_inspector/accessibility_inspector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

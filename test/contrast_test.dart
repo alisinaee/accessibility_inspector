@@ -1,4 +1,4 @@
-import 'package:a11y_inspector/a11y_inspector.dart';
+import 'package:accessibility_inspector/accessibility_inspector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

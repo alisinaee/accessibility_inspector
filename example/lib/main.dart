@@ -1,4 +1,4 @@
-import 'package:a11y_inspector/a11y_inspector.dart';
+import 'package:accessibility_inspector/accessibility_inspector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -15,7 +15,7 @@ class A11yInspectorDemoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'a11y_inspector Demo',
+      title: 'accessibility_inspector Demo',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
         useMaterial3: true,
@@ -36,7 +36,7 @@ class DemoHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('a11y_inspector Demo')),
+      appBar: AppBar(title: const Text('accessibility_inspector Demo')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
