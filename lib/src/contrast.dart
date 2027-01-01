@@ -56,6 +56,9 @@ bool meetsWcagAAA(
   return contrastRatio(foreground, background) >= threshold;
 }
 
+/// 14 pt in logical pixels. A point is 4/3 of a logical pixel, as in CSS.
+const double _largeBold = 14 * 4 / 3 - 0.001;
+
 /// Returns whether a text style qualifies as large text under WCAG 2.1.
 ///
 /// WCAG defines large text as at least 18pt (~24 logical px) normal weight,
@@ -68,21 +71,11 @@ bool isLargeWcagText({double? fontSize, FontWeight? fontWeight}) {
     return true;
   }
   final weightValue = fontWeight?.value ?? FontWeight.normal.value;
-  return fontSize >= 18.67 && weightValue >= FontWeight.w700.value;
+  return fontSize >= _largeBold && weightValue >= FontWeight.w700.value;
 }
 
-/// Returns `true` if [color] is completely opaque without using deprecated
-/// channel getters.
-bool isOpaqueColor(Color color) {
-  return Color.alphaBlend(color, const Color(0xFF000000)) ==
-      Color.alphaBlend(color, const Color(0xFFFFFFFF));
-}
+/// Returns `true` if [color] is completely opaque.
+bool isOpaqueColor(Color color) => color.a == 1;
 
-/// Returns `true` if [color] is completely transparent without using deprecated
-/// channel getters.
-bool isFullyTransparentColor(Color color) {
-  return Color.alphaBlend(color, const Color(0xFF000000)) ==
-          const Color(0xFF000000) &&
-      Color.alphaBlend(color, const Color(0xFFFFFFFF)) ==
-          const Color(0xFFFFFFFF);
-}
+/// Returns `true` if [color] is completely transparent.
+bool isFullyTransparentColor(Color color) => color.a == 0;

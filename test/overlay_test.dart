@@ -8,8 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('A11yOverlay', () {
-    testWidgets('renders HUD badge with count and toggles summary panel',
-        (tester) async {
+    testWidgets('renders HUD badge with count and toggles summary panel', (tester) async {
       A11yAuditReport? latestReport;
 
       await tester.pumpWidget(

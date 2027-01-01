@@ -5,17 +5,26 @@ analyzer:
     strict-casts: true
     strict-inference: true
     strict-raw-types: true
+  errors:
+    # New Flutter versions deprecate package:flutter/material.dart, Flutter 3.27 needs it.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - example/build/**
 
 linter:
   rules:
     - always_declare_return_types
     - avoid_dynamic_calls
     - avoid_print
-    - prefer_const_constructors
-    - prefer_const_declarations
+    - cancel_subscriptions
+    - close_sinks
     - prefer_final_locals
     - prefer_single_quotes
     - public_member_api_docs
     - sort_pub_dependencies
     - unawaited_futures
-    - use_super_parameters
+    - unnecessary_lambdas
+
+formatter:
+  page_width: 100

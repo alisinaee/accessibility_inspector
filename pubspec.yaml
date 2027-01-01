@@ -1,9 +1,14 @@
 name: accessibility_inspector
-description: Lightweight Flutter accessibility (a11y) auditor and live debug overlay checking WCAG contrast, tap targets, semantic labels, and text-scale overflows.
+description: Flutter accessibility (a11y) checker with a live overlay and a one-line widget test for contrast, tap targets, semantic labels and cut off text.
 version: 0.1.0
-homepage: https://github.com/alisinaee/accessibility_inspector
 repository: https://github.com/alisinaee/accessibility_inspector
 issue_tracker: https://github.com/alisinaee/accessibility_inspector/issues
+
+screenshots:
+  - description: The overlay finds the problems, and the fixed screen has none.
+    path: screenshots/demo.gif
+  - description: Boxes on a screen with accessibility mistakes.
+    path: screenshots/issues.png
 
 topics:
   - accessibility
@@ -13,15 +18,15 @@ topics:
   - wcag
 
 environment:
-  sdk: '>=3.5.0 <4.0.0'
-  flutter: '>=3.24.0'
+  sdk: ^3.6.0
+  flutter: '>=3.29.0'
 
 dependencies:
   flutter:
     sdk: flutter
 
 dev_dependencies:
-  flutter_lints: ^5.0.0
+  flutter_lints: '>=5.0.0 <7.0.0'
   flutter_test:
     sdk: flutter
 

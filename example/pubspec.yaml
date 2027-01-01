@@ -1,10 +1,10 @@
 name: accessibility_inspector_example
-description: Demo app showcasing accessibility_inspector live auditing and overlay highlights.
+description: Demo of accessibility_inspector, a screen with mistakes and the same screen fixed.
 publish_to: none
 
 environment:
-  sdk: '>=3.5.0 <4.0.0'
-  flutter: '>=3.24.0'
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
 
 dependencies:
   accessibility_inspector:
@@ -13,7 +13,9 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
-  flutter_lints: ^5.0.0
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true

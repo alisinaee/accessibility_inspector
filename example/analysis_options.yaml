@@ -1,0 +1,12 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # New Flutter versions deprecate package:flutter/material.dart, Flutter 3.27 needs it.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - web/**
+
+formatter:
+  page_width: 100

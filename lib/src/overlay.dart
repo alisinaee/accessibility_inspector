@@ -1,29 +1,39 @@
-// package:flutter/material.dart is deprecated in Flutter >=3.47, but
-// Flutter >=3.24 compatibility requires keeping it.
+// New Flutter versions deprecate package:flutter/material.dart, Flutter 3.27 needs it.
 // ignore_for_file: deprecated_member_use
 
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'auditor.dart';
 import 'contrast.dart';
+import 'ignore.dart';
 import 'models.dart';
 
-/// A debug-friendly wrapper widget that audits [child] and highlights failing
-/// accessibility nodes live with color-coded bounding boxes and a toggleable
-/// HUD counter badge.
+/// Draws a box around every accessibility problem on screen, with a counter badge that opens a
+/// summary.
 ///
-/// When [enabled] is `false`, [child] is returned directly with zero overhead.
+/// It audits again after frames are drawn, at most every [auditInterval], so it follows scrolling,
+/// new routes and changing state. While the app draws nothing, it does no work.
+///
+/// When [enabled] is `false` only [child] is built and nothing is audited. [enabled] is
+/// [kDebugMode] unless you say otherwise, so release builds never show it by accident.
+///
+/// Put it around `MaterialApp`, or in `MaterialApp.builder`.
 class A11yOverlay extends StatefulWidget {
   /// Creates an [A11yOverlay] wrapping [child].
   const A11yOverlay({
     super.key,
     required this.child,
-    this.enabled = true,
+    this.enabled = kDebugMode,
     this.minTapTarget = 48.0,
     this.minContrastRatio = wcagAANormalContrast,
     this.auditor = const A11yAuditor(),
     this.initiallyShowHighlights = true,
     this.badgeAlignment = Alignment.topRight,
+    this.auditInterval = const Duration(milliseconds: 300),
     this.onReport,
   });
 
@@ -48,7 +58,10 @@ class A11yOverlay extends StatefulWidget {
   /// Alignment of the floating HUD counter badge inside the overlay.
   final AlignmentGeometry badgeAlignment;
 
-  /// Optional callback invoked whenever a new [A11yAuditReport] is produced.
+  /// The shortest time between two audits.
+  final Duration auditInterval;
+
+  /// Called with the first report, and then each time the report changes.
   final ValueChanged<A11yAuditReport>? onReport;
 
   @override
@@ -63,89 +76,94 @@ class _A11yOverlayState extends State<A11yOverlay> {
   List<_OverlayIssueBox> _boxes = const [];
   late bool _showHighlights;
   bool _showSummary = false;
-  bool _auditScheduled = false;
+  bool _watching = false;
+  bool _reported = false;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _showHighlights = widget.initiallyShowHighlights;
-    if (widget.enabled) {
-      _scheduleAudit();
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (widget.enabled) {
-      _scheduleAudit();
-    }
+    if (widget.enabled) _start();
   }
 
   @override
   void didUpdateWidget(covariant A11yOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.enabled) {
+      _timer?.cancel();
+      _timer = null;
       _report = A11yAuditReport.empty;
       _boxes = const [];
+      _reported = false;
       _showSummary = false;
-      return;
-    }
-
-    if (!oldWidget.enabled ||
-        oldWidget.minTapTarget != widget.minTapTarget ||
-        oldWidget.minContrastRatio != widget.minContrastRatio ||
-        oldWidget.auditor != widget.auditor ||
-        oldWidget.child != widget.child) {
-      _scheduleAudit();
+    } else if (!oldWidget.enabled) {
+      _start();
     }
   }
 
-  void _scheduleAudit() {
-    if (_auditScheduled) {
-      return;
-    }
-    _auditScheduled = true;
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Audits after the next frame, and again some time after every later frame.
+  void _start() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _auditScheduled = false;
-      if (!mounted || !widget.enabled) {
-        return;
-      }
-      _runAudit();
+      if (mounted && widget.enabled) _runAudit();
+    });
+    if (!_watching) _watch();
+  }
+
+  // A post-frame callback asks for no frame, so this costs nothing while the app is still.
+  void _watch() {
+    _watching = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _watching = false;
+      if (!mounted || !widget.enabled) return;
+      _timer ??= Timer(widget.auditInterval, () {
+        _timer = null;
+        if (mounted && widget.enabled) _runAudit();
+      });
+      _watch();
     });
   }
 
   void _runAudit() {
     final contentContext = _contentKey.currentContext;
-    if (contentContext == null || !contentContext.mounted) {
+    final overlayBox = _overlayKey.currentContext?.findRenderObject();
+    if (contentContext == null || overlayBox is! RenderBox || !overlayBox.hasSize) return;
+
+    final A11yAuditReport report;
+    try {
+      report = widget.auditor.audit(
+        contentContext,
+        minTapTarget: widget.minTapTarget,
+        minContrastRatio: widget.minContrastRatio,
+      );
+    } catch (error, stack) {
+      // The inspector must never break the app it inspects.
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'accessibility_inspector'),
+      );
       return;
     }
 
-    final report = widget.auditor.audit(
-      contentContext,
-      minTapTarget: widget.minTapTarget,
-      minContrastRatio: widget.minContrastRatio,
-    );
-
-    final overlayRenderObject = _overlayKey.currentContext?.findRenderObject();
-    final overlayBox =
-        overlayRenderObject is RenderBox && overlayRenderObject.hasSize
-            ? overlayRenderObject
-            : null;
-
-    final boxes = report.issues.map((issue) {
-      final localRect = overlayBox != null
-          ? Rect.fromPoints(
-              overlayBox.globalToLocal(issue.bounds.topLeft),
-              overlayBox.globalToLocal(issue.bounds.bottomRight),
-            )
-          : issue.bounds;
-      return _OverlayIssueBox(issue: issue, localBounds: localRect);
-    }).toList(growable: false);
-
+    if (_reported && report == _report) return;
+    _reported = true;
     setState(() {
       _report = report;
-      _boxes = boxes;
+      _boxes = [
+        for (final issue in report.issues)
+          _OverlayIssueBox(
+            issue: issue,
+            localBounds: Rect.fromPoints(
+              overlayBox.globalToLocal(issue.bounds.topLeft),
+              overlayBox.globalToLocal(issue.bounds.bottomRight),
+            ),
+          ),
+      ];
     });
     widget.onReport?.call(report);
   }
@@ -165,9 +183,9 @@ class _A11yOverlayState extends State<A11yOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled) {
-      return widget.child;
-    }
+    // The key keeps the state of the app when the overlay is turned on or off.
+    final content = KeyedSubtree(key: _contentKey, child: widget.child);
+    if (!widget.enabled) return content;
 
     final issueCount = _report.issues.length;
     final hasErrors = _report.errors.isNotEmpty;
@@ -185,10 +203,7 @@ class _A11yOverlayState extends State<A11yOverlay> {
         key: _overlayKey,
         fit: StackFit.passthrough,
         children: [
-          KeyedSubtree(
-            key: _contentKey,
-            child: widget.child,
-          ),
+          content,
           if (_showHighlights && _boxes.isNotEmpty)
             Positioned.fill(
               child: IgnorePointer(
@@ -198,31 +213,44 @@ class _A11yOverlayState extends State<A11yOverlay> {
               ),
             ),
           Positioned.fill(
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Align(
-                  alignment: widget.badgeAlignment,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _HudBadge(
-                        issueCount: issueCount,
-                        backgroundColor: badgeColor,
-                        expanded: _showSummary,
-                        onTap: _toggleHud,
+            // The inspector's own controls are not part of the app.
+            child: A11yIgnore(
+              child: _OwnStyle(
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Align(
+                      alignment: widget.badgeAlignment,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        // The panel opens towards the middle of the screen.
+                        verticalDirection: widget.badgeAlignment.resolve(textDirection).y > 0
+                            ? VerticalDirection.up
+                            : VerticalDirection.down,
+                        children: [
+                          _HudBadge(
+                            issueCount: issueCount,
+                            backgroundColor: badgeColor,
+                            expanded: _showSummary,
+                            onTap: _toggleHud,
+                          ),
+                          if (_showSummary) ...[
+                            const SizedBox(height: 8),
+                            Flexible(
+                              child: SingleChildScrollView(
+                                child: _SummaryPanel(
+                                  report: _report,
+                                  showHighlights: _showHighlights,
+                                  onToggleHighlights: _toggleHighlights,
+                                  onRescan: _runAudit,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                      if (_showSummary) ...[
-                        const SizedBox(height: 8),
-                        _SummaryPanel(
-                          report: _report,
-                          showHighlights: _showHighlights,
-                          onToggleHighlights: _toggleHighlights,
-                          onRescan: _runAudit,
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -230,6 +258,22 @@ class _A11yOverlayState extends State<A11yOverlay> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// `MaterialApp.builder` sits under an error text style with a yellow underline, and a large text
+/// scale would push the panel off small screens.
+class _OwnStyle extends StatelessWidget {
+  const _OwnStyle({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTextStyle(
+      style: const TextStyle(decoration: TextDecoration.none),
+      child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child),
     );
   }
 }
@@ -321,8 +365,7 @@ class _SummaryPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tapCount = report.issuesForRule(A11yRule.tapTargetSize).length;
-    final labelCount =
-        report.issuesForRule(A11yRule.missingSemanticsLabel).length;
+    final labelCount = report.issuesForRule(A11yRule.missingSemanticsLabel).length;
     final contrastCount = report.issuesForRule(A11yRule.contrastRatio).length;
     final scaleCount = report.issuesForRule(A11yRule.textScaleOverflow).length;
 
@@ -394,8 +437,7 @@ class _RuleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badgeColor =
-        count == 0 ? const Color(0xFF81C784) : const Color(0xFFFF8A80);
+    final badgeColor = count == 0 ? const Color(0xFF81C784) : const Color(0xFFFF8A80);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -482,43 +524,46 @@ class _A11yOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Problems on one box share a tag, so that they do not hide each other.
+    final tags = <Rect, List<A11yIssue>>{};
     for (final entry in boxes) {
-      final isError = entry.issue.severity == A11ySeverity.error;
-      final strokeColor =
-          isError ? const Color(0xFFE53935) : const Color(0xFFFB8C00);
-      final fillPaint = Paint()
-        ..color = strokeColor.withAlpha(34)
-        ..style = PaintingStyle.fill;
-      final borderPaint = Paint()
-        ..color = strokeColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0;
+      tags.putIfAbsent(entry.localBounds, () => []).add(entry.issue);
+    }
 
-      final rect = entry.localBounds;
-      canvas.drawRect(rect, fillPaint);
-      canvas.drawRect(rect, borderPaint);
+    Color colorOf(List<A11yIssue> issues) =>
+        issues.any((issue) => issue.severity == A11ySeverity.error)
+            ? const Color(0xFFD32F2F)
+            : const Color(0xFFBF5300);
 
-      final shortLabel = _shortRuleLabel(entry.issue.rule);
-      final textPainter = TextPainter(
+    // All boxes first, so that no box covers the tag of another one.
+    for (final MapEntry(key: rect, value: issues) in tags.entries) {
+      final color = colorOf(issues);
+      canvas.drawRect(rect, Paint()..color = color.withAlpha(34));
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+
+    for (final MapEntry(key: rect, value: issues) in tags.entries) {
+      final text = TextPainter(
         text: TextSpan(
-          text: shortLabel,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 9,
-            fontWeight: FontWeight.w700,
-          ),
+          text: issues.map((issue) => _shortRuleLabel(issue.rule)).join(' · '),
+          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
 
-      final pillWidth = textPainter.width + 6;
-      final pillHeight = textPainter.height + 2;
-      final pillTop =
-          (rect.top - pillHeight) >= 0 ? rect.top - pillHeight : rect.top;
-      final pillRect = Rect.fromLTWH(rect.left, pillTop, pillWidth, pillHeight);
-      canvas.drawRect(pillRect, Paint()..color = strokeColor);
-      textPainter.paint(canvas, Offset(pillRect.left + 3, pillRect.top + 1));
-      textPainter.dispose();
+      final width = text.width + 6;
+      final height = text.height + 2;
+      final top = rect.top >= height ? rect.top - height : rect.top;
+      final left = math.max(0.0, math.min(rect.left, size.width - width));
+      canvas.drawRect(Rect.fromLTWH(left, top, width, height), Paint()..color = colorOf(issues));
+      text.paint(canvas, Offset(left + 3, top + 1));
+      text.dispose();
     }
   }
 

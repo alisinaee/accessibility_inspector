@@ -1,5 +1,6 @@
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 
+import 'auditor.dart';
 import 'contrast.dart';
 import 'models.dart';
 
@@ -55,8 +56,8 @@ A11yIssue? checkMinTapTarget(
 
 /// Checks whether [foreground] on [background] meets [minContrastRatio].
 ///
-/// When [largeText] is `true` and [minContrastRatio] is left at the default
-/// `4.5`, the WCAG 2.1 AA large-text threshold (`3.0`) is applied.
+/// When [largeText] is `true`, a [minContrastRatio] of `4.5` (AA) becomes `3.0` and one of
+/// `7.0` (AAA) becomes `4.5`. Other values are used as they are.
 /// Returns an [A11yIssue] on failure, or `null` if compliant.
 A11yIssue? checkContrast(
   Color foreground,
@@ -67,9 +68,9 @@ A11yIssue? checkContrast(
   String widgetType = 'Text',
   String? description,
 }) {
-  final threshold = largeText && minContrastRatio == wcagAANormalContrast
-      ? wcagAALargeContrast
-      : minContrastRatio;
+  var threshold = minContrastRatio;
+  if (largeText && threshold == wcagAANormalContrast) threshold = wcagAALargeContrast;
+  if (largeText && threshold == wcagAAANormalContrast) threshold = wcagAAALargeContrast;
   final ratio = contrastRatio(foreground, background);
   if (ratio >= threshold) {
     return null;
@@ -82,8 +83,7 @@ A11yIssue? checkContrast(
         'minimum required is ${threshold.toStringAsFixed(1)}:1.',
     bounds: bounds,
     widgetType: widgetType,
-    suggestedFix:
-        'Darken the foreground or lighten the background (or vice versa) '
+    suggestedFix: 'Darken the foreground or lighten the background (or vice versa) '
         'until contrast reaches at least ${threshold.toStringAsFixed(1)}:1.',
   );
 }
@@ -108,8 +108,7 @@ A11yIssue? checkHasSemanticsLabel(
     message: 'Interactive element$targetDesc is missing a semantics label.',
     bounds: bounds,
     widgetType: widgetType,
-    suggestedFix:
-        'Add a descriptive Semantics(label: ...), tooltip, or visible Text child.',
+    suggestedFix: 'Add a descriptive Semantics(label: ...), tooltip, or visible Text child.',
   );
 }
 
@@ -135,5 +134,30 @@ void expectCleanA11yReport(
     report: report,
     allowWarnings: allowWarnings,
     message: buffer.toString(),
+  );
+}
+
+/// Audits the screen and throws an [A11yAuditFailure] if anything is wrong.
+///
+/// The one line a widget test needs, after `pumpWidget`:
+///
+/// ```dart
+/// expectAccessible();
+/// ```
+///
+/// Without [context] the whole app is audited. [allowWarnings], [minTapTarget] and
+/// [minContrastRatio] work as in [expectCleanA11yReport] and [A11yAuditor.audit].
+void expectAccessible({
+  BuildContext? context,
+  A11yAuditor auditor = const A11yAuditor(),
+  bool allowWarnings = false,
+  double minTapTarget = 48.0,
+  double minContrastRatio = wcagAANormalContrast,
+}) {
+  final root = context ?? WidgetsBinding.instance.rootElement;
+  if (root == null) throw StateError('No widgets to audit. Call pumpWidget first.');
+  expectCleanA11yReport(
+    auditor.audit(root, minTapTarget: minTapTarget, minContrastRatio: minContrastRatio),
+    allowWarnings: allowWarnings,
   );
 }
